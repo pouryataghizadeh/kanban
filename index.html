@@ -3,704 +3,180 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>P&P KANBAN | Neural Workspace</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <title>CORE.OS | Authentication</title>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap');
         
         body { 
             background-color: #020617; 
             font-family: 'Plus Jakarta Sans', sans-serif; 
-            color: #f1f5f9; 
-            margin: 0; 
+            color: #f1f5f9;
             display: flex; 
+            justify-content: center; 
+            align-items: center; 
             height: 100vh; 
-            overflow: hidden; 
+            margin: 0;
+            overflow: hidden;
         }
 
-        /* Lüks Kaydırma Çubuğu */
-        ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(14, 165, 233, 0.3); border-radius: 10px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(14, 165, 233, 0.6); }
+        /* Neon Glow Background Elements */
+        .glow-bg {
+            position: absolute; width: 300px; height: 300px; background: #0ea5e9;
+            filter: blur(150px); opacity: 0.15; z-index: -1; border-radius: 50%;
+        }
 
-        /* Sürükle-Bırak Efektleri & Kilit Sistemi */
-        .drag-over { background: rgba(14, 165, 233, 0.1) !important; border: 2px dashed #0ea5e9 !important; }
-        .card { transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
-        .card.draggable { cursor: grab; border-top: 4px solid #0ea5e9; }
-        .card.draggable:active { cursor: grabbing; transform: scale(0.98); }
-        .card.draggable:hover { transform: translateY(-8px); box-shadow: 0 20px 40px -10px rgba(0,0,0,0.6); }
-        
-        /* Yetkisiz Kartlar İçin Kilitli Görünüm */
-        .card.locked { opacity: 0.6; filter: grayscale(0.8); cursor: not-allowed; border-top: 4px solid #334155; }
-        .card.locked:hover { transform: none; box-shadow: none; border-color: #ef4444; }
+        .auth-card {
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            padding: 3rem;
+            border-radius: 30px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 450px;
+        }
 
-        /* Profil Resmi Yükleme Overlay */
-        .profile-upload-box { position: relative; overflow: hidden; cursor: pointer; border: 2px dashed #0ea5e9; }
-        .profile-upload-box .overlay { position: absolute; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; opacity: 0; transition: 0.3s; }
-        .profile-upload-box:hover .overlay { opacity: 1; }
+        .tab-btn {
+            flex: 1; text-align: center; padding: 12px; cursor: pointer;
+            font-weight: 800; color: #64748b; transition: 0.3s;
+            border-bottom: 2px solid transparent; text-transform: uppercase; letter-spacing: 1px; font-size: 13px;
+        }
+        .tab-btn.active { color: #0ea5e9; border-bottom-color: #0ea5e9; }
 
-        /* Animasyonlar */
-        .fade-in { animation: fadeIn 0.4s ease-out forwards; }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+        input, textarea {
+            width: 100%; padding: 14px 18px; background: #020617;
+            border: 1px solid #1e293b; border-radius: 14px; color: white;
+            font-size: 14px; outline: none; transition: 0.3s; margin-bottom: 12px;
+        }
+        input:focus { border-color: #0ea5e9; box-shadow: 0 0 15px rgba(14, 165, 233, 0.1); }
 
-        /* Chat Balonları - Profesyonel WhatsApp Stili */
-        .msg-bubble { padding: 8px 12px 20px 12px; font-size: 14.5px; max-width: 65%; min-width: 120px; line-height: 1.5; position: relative; word-wrap: break-word; box-shadow: 0 4px 10px rgba(0,0,0,0.2); }
-        .sent { background: linear-gradient(135deg, #0284c7, #0369a1); color: #fff; border-radius: 14px 0 14px 14px; }
-        .received { background: #1e293b; color: #f1f5f9; border-radius: 0 14px 14px 14px; border: 1px solid rgba(255,255,255,0.05); }
-        .msg-name { font-size: 11px; font-weight: 800; color: #38bdf8; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .msg-text { margin-bottom: 2px; }
-        .msg-info { position: absolute; bottom: 5px; right: 10px; display: flex; align-items: center; gap: 4px; font-size: 9px; font-weight: bold; color: rgba(255,255,255,0.6); }
+        .btn-primary {
+            width: 100%; padding: 14px; background: #0ea5e9; border: none;
+            color: #000; border-radius: 14px; cursor: pointer;
+            font-size: 16px; font-weight: 800; transition: 0.3s;
+            text-transform: uppercase; letter-spacing: 1px;
+        }
+        .btn-primary:hover { background: #38bdf8; transform: translateY(-2px); box-shadow: 0 10px 20px rgba(14, 165, 233, 0.2); }
 
-        /* Meeting Kartı */
-        .meeting-card { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.05); border-left: 4px solid #8b5cf6; border-radius: 24px; padding: 24px; transition: 0.3s; }
-        .meeting-card:hover { transform: translateY(-5px); box-shadow: 0 15px 30px rgba(139, 92, 246, 0.2); }
+        #msg {
+            margin-top: 20px; font-size: 13px; text-align: center;
+            padding: 12px; border-radius: 12px; display: none; font-weight: 600;
+        }
     </style>
 </head>
 <body>
 
-    <aside class="w-[320px] bg-[#0b0f1a] border-r border-white/5 flex flex-col z-50 shrink-0 shadow-[10px_0_30px_rgba(0,0,0,0.5)]">
-        
-        <div class="p-8 pb-6 flex items-center gap-4 border-b border-white/5 bg-slate-900/20">
-            <div class="w-14 h-14 bg-gradient-to-br from-sky-400 to-indigo-600 rounded-2xl shadow-[0_0_30px_rgba(14,165,233,0.4)] flex items-center justify-center font-black text-2xl text-white border-2 border-sky-400/50">
-                P&P
-            </div>
-            <div>
-                <span class="text-3xl font-black tracking-tighter uppercase block text-white">KAN<span class="text-sky-500">BAN</span></span>
-                <span class="text-[9px] text-slate-400 font-bold uppercase tracking-[0.4em]">Core.OS System</span>
-            </div>
-        </div>
+<div class="glow-bg" style="top: 10%; left: 10%;"></div>
+<div class="glow-bg" style="bottom: 10%; right: 10%;"></div>
 
-        <nav class="flex-1 px-6 mt-8 space-y-2">
-            <button onclick="switchView('dash')" id="nav-dash" class="w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-sky-500 bg-sky-500/10 border border-sky-500/20 font-bold transition-all">
-                <i class="fas fa-layer-group text-xl w-6"></i> Dashboard
-            </button>
-            <button onclick="switchView('me')" id="nav-me" class="w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-slate-400 hover:bg-white/5 hover:text-white font-bold transition-all">
-                <i class="fas fa-fingerprint text-xl w-6"></i> My Missions
-            </button>
-            <button onclick="switchView('meetings')" id="nav-meetings" class="w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-slate-400 hover:bg-white/5 hover:text-white font-bold transition-all">
-                <i class="fas fa-video text-xl w-6"></i> Meetings
-            </button>
-            <button onclick="switchView('chat')" id="nav-chat" class="w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-slate-400 hover:bg-white/5 hover:text-white font-bold transition-all">
-                <i class="fas fa-comments text-xl w-6"></i> Messenger
-            </button>
-            <button onclick="switchView('profile')" id="nav-profile" class="w-full flex items-center gap-4 px-6 py-4 rounded-2xl text-slate-400 hover:bg-white/5 hover:text-white font-bold transition-all">
-                <i class="fas fa-id-card-clip text-xl w-6"></i> Identity
-            </button>
-        </nav>
-
-        <div class="p-5 m-6 bg-slate-900/80 rounded-[28px] border border-white/5 flex items-center gap-4 backdrop-blur-md">
-            <img id="side-avatar" src="" class="w-12 h-12 rounded-xl object-cover ring-2 ring-sky-500/30">
-            <div class="overflow-hidden">
-                <p id="side-name" class="font-extrabold text-xs text-white truncate uppercase"></p>
-                <div id="side-badge" class="mt-1"></div>
-            </div>
-        </div>
-    </aside>
-
-    <main class="flex-1 flex flex-col p-8 overflow-hidden bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-sky-900/10 via-[#020617] to-[#020617]">
-        
-        <section id="view-dash" class="flex-1 flex flex-col hidden fade-in">
-            <header class="flex justify-between items-center mb-8 shrink-0">
-                <div>
-                    <h1 id="page-title" class="text-5xl font-black tracking-tighter uppercase text-white">Project <span class="text-sky-500 italic">Core</span></h1>
-                    <p class="text-slate-500 font-medium mt-2">P&P Yetkilendirilmiş Görev Ağı.</p>
-                </div>
-                <button onclick="openModal('task')" class="bg-sky-500 hover:bg-sky-400 text-black px-8 py-4 rounded-2xl font-black shadow-[0_0_30px_rgba(14,165,233,0.3)] transition-all hover:scale-105 active:scale-95 flex items-center gap-3">
-                    <i class="fas fa-plus"></i> YENİ GÖREV
-                </button>
-            </header>
-
-            <div class="grid grid-cols-1 lg:grid-cols-4 gap-6 flex-1 min-h-0">
-                <div class="flex flex-col gap-3 h-full">
-                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-[0.3em] pl-2 shrink-0">Backlog</p>
-                    <div id="col-todo" class="flex-1 bg-slate-900/40 rounded-[30px] border border-white/5 p-4 overflow-y-auto" ondrop="dropCard(event, 'todo')" ondragover="allowDrop(event)"></div>
-                </div>
-                <div class="flex flex-col gap-3 h-full">
-                    <p class="text-[10px] font-black text-sky-500 uppercase tracking-[0.3em] pl-2 shrink-0">Sprint</p>
-                    <div id="col-this_week" class="flex-1 bg-slate-900/40 rounded-[30px] border border-white/5 p-4 overflow-y-auto" ondrop="dropCard(event, 'this_week')" ondragover="allowDrop(event)"></div>
-                </div>
-                <div class="flex flex-col gap-3 h-full">
-                    <p class="text-[10px] font-black text-yellow-500 uppercase tracking-[0.3em] pl-2 shrink-0">Processing</p>
-                    <div id="col-in_progress" class="flex-1 bg-slate-900/40 rounded-[30px] border border-white/5 p-4 overflow-y-auto" ondrop="dropCard(event, 'in_progress')" ondragover="allowDrop(event)"></div>
-                </div>
-                <div class="flex flex-col gap-3 h-full">
-                    <p class="text-[10px] font-black text-green-500 uppercase tracking-[0.3em] pl-2 shrink-0">Verified</p>
-                    <div id="col-done" class="flex-1 bg-slate-900/40 rounded-[30px] border border-white/5 p-4 overflow-y-auto" ondrop="dropCard(event, 'done')" ondragover="allowDrop(event)"></div>
-                </div>
-            </div>
-        </section>
-
-        <section id="view-meetings" class="flex-1 flex flex-col hidden fade-in overflow-y-auto pr-4">
-            <div class="max-w-6xl mx-auto w-full pb-10">
-                <header class="flex justify-between items-center mb-12">
-                    <div>
-                        <h2 class="text-5xl font-black italic uppercase tracking-tighter">Neural <span class="text-purple-500">Meetings</span></h2>
-                        <p class="text-slate-500 font-medium mt-2">Ekip içi planlanan toplantılar ve linkleri.</p>
-                    </div>
-                    <button onclick="openModal('meeting')" class="bg-purple-600 hover:bg-purple-500 text-white px-8 py-4 rounded-2xl font-black shadow-[0_0_30px_rgba(139,92,246,0.3)] transition-all flex items-center gap-3">
-                        <i class="fas fa-video"></i> YENİ TOPLANTI
-                    </button>
-                </header>
-                
-                <div id="meetings-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    </div>
-            </div>
-        </section>
-
-        <section id="view-chat" class="flex-1 hidden fade-in rounded-[40px] border border-white/5 bg-slate-900/40 backdrop-blur-2xl overflow-hidden shadow-2xl">
-            <div class="w-[360px] border-r border-white/5 flex flex-col bg-[#0b0f1a]/80 shrink-0">
-                <div class="h-[72px] bg-slate-900/50 flex items-center justify-between px-5 shrink-0 border-b border-white/5">
-                    <img id="chat-my-avatar-mini" src="" class="w-10 h-10 rounded-full object-cover ring-2 ring-sky-500/30">
-                    <div class="flex gap-5 text-slate-400 text-lg">
-                        <i class="fas fa-users cursor-pointer hover:text-white transition"></i>
-                        <i class="fas fa-message cursor-pointer hover:text-white transition"></i>
-                        <i class="fas fa-ellipsis-v cursor-pointer hover:text-white transition"></i>
-                    </div>
-                </div>
-                <div class="p-3 border-b border-white/5 bg-[#0b0f1a]/50">
-                    <div class="bg-slate-900 flex items-center gap-3 px-4 py-3 rounded-xl border border-white/5 focus-within:border-sky-500 transition-all">
-                        <i class="fas fa-search text-slate-500 text-sm"></i>
-                        <input type="text" id="chatSearch" onkeyup="filterChat()" placeholder="Ara veya sohbet başlat" class="bg-transparent border-none text-white text-[13px] w-full outline-none placeholder-slate-500">
-                    </div>
-                </div>
-                <div id="chat-contacts" class="flex-1 overflow-y-auto bg-transparent">
-                    <div onclick="initChat('global', 'Genel Merkez', null)" class="flex items-center gap-4 p-4 hover:bg-white/5 cursor-pointer transition-colors border-b border-white/5 contact-item" data-name="Genel Merkez">
-                        <div class="w-12 h-12 rounded-full bg-sky-500/10 border border-sky-500/20 flex items-center justify-center text-sky-500 shrink-0"><i class="fas fa-globe-americas text-xl"></i></div>
-                        <div class="flex-1 overflow-hidden">
-                            <div class="flex justify-between items-center"><h4 class="font-bold text-white text-[15px] uppercase">Genel Merkez</h4><span class="text-[9px] text-sky-500 font-bold uppercase">7/24</span></div>
-                            <p class="text-[11px] font-bold text-slate-500 truncate uppercase">Herkese Açık Kanal</p>
-                        </div>
-                    </div>
-                    <div id="dynamic-user-list"></div>
-                </div>
-            </div>
-
-            <div class="flex-1 flex flex-col relative bg-[#020617]/50">
-                <div class="absolute inset-0 opacity-[0.05] pointer-events-none bg-repeat" style="background-image: url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png'); background-size: 350px;"></div>
-                
-                <div class="h-[72px] bg-slate-900/50 flex items-center justify-between px-6 shrink-0 relative z-10 border-b border-white/5 backdrop-blur-md">
-                    <div class="flex items-center gap-4 cursor-pointer hover:bg-white/5 p-2 rounded-2xl transition" onclick="showChatUserProfile()" title="Profili Görüntüle">
-                        <img id="active-chat-img" src="" class="w-11 h-11 rounded-full object-cover hidden ring-2 ring-white/10">
-                        <div>
-                            <p id="active-chat-name" class="font-bold text-white text-[15px] uppercase tracking-wide">Genel Merkez</p>
-                            <p id="active-chat-status" class="text-[10px] font-black text-green-500 uppercase flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Sistem Aktif</p>
-                        </div>
-                    </div>
-                    <div class="flex items-center gap-6 text-slate-400 text-lg">
-                        <i class="fas fa-video cursor-pointer hover:text-white transition"></i>
-                        <i class="fas fa-phone cursor-pointer hover:text-white transition"></i>
-                        <i class="fas fa-search cursor-pointer hover:text-white transition ml-2"></i>
-                    </div>
-                </div>
-                
-                <div id="msg-container" class="flex-1 overflow-y-auto p-8 flex flex-col gap-1 relative z-10 scroll-smooth"></div>
-                
-                <div class="h-[80px] bg-slate-900/50 flex items-center gap-4 px-6 shrink-0 relative z-10 backdrop-blur-md">
-                    <i class="fas fa-paperclip text-slate-400 text-xl cursor-pointer hover:text-white transition ml-1 mr-2"></i>
-                    <div class="flex-1 bg-slate-950/50 rounded-2xl flex items-center border border-white/5 focus-within:border-sky-500/50 transition-all">
-                        <input type="text" id="msg-input" placeholder="Güvenli mesaj yazın..." class="w-full bg-transparent border-none text-white px-5 py-4 outline-none text-[15px]" onkeypress="if(event.key==='Enter') sendMsg()">
-                    </div>
-                    <button onclick="sendMsg()" class="w-12 h-12 flex items-center justify-center rounded-full bg-sky-500 text-black hover:bg-sky-400 transition ml-1 shadow-[0_0_15px_rgba(14,165,233,0.3)]">
-                        <i class="fas fa-paper-plane text-lg"></i>
-                    </button>
-                </div>
-            </div>
-        </section>
-
-        <section id="view-profile" class="flex-1 hidden fade-in overflow-y-auto pr-4">
-            <div class="max-w-5xl mx-auto w-full pb-10">
-                <header class="mb-12">
-                    <h2 class="text-5xl font-black italic uppercase tracking-tighter">Identity <span class="text-sky-500">Recalibration</span></h2>
-                </header>
-                <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
-                    <div class="lg:col-span-2 space-y-8">
-                        <div class="bg-slate-900/40 border border-white/5 rounded-[40px] p-10 backdrop-blur-xl shadow-xl">
-                            <div class="flex items-center gap-8 mb-10">
-                                <div class="profile-upload-box w-32 h-32 rounded-[30px]" onclick="document.getElementById('fileInp').click()">
-                                    <img id="prof-img" class="w-full h-full object-cover">
-                                    <div class="overlay rounded-[30px]"><i class="fas fa-camera text-3xl text-white"></i></div>
-                                    <input type="file" id="fileInp" class="hidden" accept="image/*" onchange="uploadImage(this)">
-                                </div>
-                                <div>
-                                    <h3 id="prof-name" class="text-3xl font-black uppercase text-white tracking-tighter"></h3>
-                                    <p id="prof-role" class="text-sky-500 font-black tracking-widest text-xs mt-2 uppercase"></p>
-                                </div>
-                            </div>
-                            <div class="grid grid-cols-2 gap-6">
-                                <div><label class="text-[10px] font-black text-slate-500 uppercase ml-2 block mb-2">İsim</label><input type="text" id="inp-fname" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl p-4 outline-none"></div>
-                                <div><label class="text-[10px] font-black text-slate-500 uppercase ml-2 block mb-2">Soyisim</label><input type="text" id="inp-lname" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl p-4 outline-none"></div>
-                                <div class="col-span-2"><label class="text-[10px] font-black text-slate-500 uppercase ml-2 block mb-2">Dijital Biyografi</label><input type="text" id="inp-bio" class="w-full bg-slate-950 border border-white/10 text-white rounded-xl p-4 outline-none"></div>
-                                <div class="col-span-2"><label class="text-[10px] font-black text-red-500 uppercase ml-2 block mb-2">Atanan Rol (KİLİTLİ - Sadece Yönetici Değiştirebilir)</label>
-                                    <input type="text" id="inp-rank" class="w-full bg-slate-950/50 border border-red-500/20 text-slate-500 rounded-xl p-4 outline-none cursor-not-allowed" disabled>
-                                </div>
-                            </div>
-                            <button onclick="saveProfile()" class="w-full mt-8 bg-sky-500 hover:bg-sky-400 text-black font-black uppercase py-5 rounded-2xl transition-all shadow-[0_0_20px_rgba(14,165,233,0.3)] active:scale-95">Kimliği Güncelle</button>
-                        </div>
-
-                        <div id="admin-section" class="hidden bg-slate-900/60 border border-sky-500/30 rounded-[40px] p-10 backdrop-blur-xl shadow-[0_0_50px_rgba(14,165,233,0.1)]">
-                            <div class="flex items-center justify-between mb-8">
-                                <h3 class="text-2xl font-black italic uppercase text-white"><i class="fas fa-shield-halved text-sky-500 mr-3"></i> Authority Control</h3>
-                                <span class="bg-red-500/10 border border-red-500/20 text-red-500 text-[10px] font-black px-4 py-2 rounded-xl uppercase animate-pulse">Root Access</span>
-                            </div>
-                            <p class="text-xs text-slate-400 mb-6 font-medium">Bu panelden ekip üyelerinin rollerini ve yönetici (admin) yetkilerini belirleyebilirsiniz.</p>
-                            <div id="admin-user-container" class="space-y-4"></div>
-                        </div>
-                    </div>
-                    
-                    <div class="bg-slate-900/40 border border-white/5 rounded-[40px] p-8 backdrop-blur-xl h-fit">
-                        <h4 class="font-black text-xs text-slate-500 uppercase tracking-[0.3em] mb-8">Sistem Durumu</h4>
-                        <div class="space-y-6">
-                            <div class="flex justify-between border-b border-white/5 pb-4"><span class="text-slate-400 font-bold text-xs uppercase">Ağ Adresi</span><span id="stat-mail" class="text-white font-bold text-xs"></span></div>
-                            <div class="flex justify-between border-b border-white/5 pb-4"><span class="text-slate-400 font-bold text-xs uppercase">Yetki Düzeyi</span><span id="stat-sec" class="text-red-500 font-black text-xs uppercase"></span></div>
-                            <div class="flex justify-between"><span class="text-slate-400 font-bold text-xs uppercase">Bağlantı</span><span class="text-green-500 font-black text-xs uppercase animate-pulse">Aktif</span></div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <div id="actionModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[100] hidden items-center justify-center p-4">
-        <div class="bg-[#0b0f1a] border border-white/10 rounded-[40px] p-10 w-full max-w-lg shadow-[0_0_100px_rgba(0,0,0,0.8)] relative">
-            <h2 id="modal-title" class="text-4xl font-black italic uppercase tracking-tighter mb-8 text-white">Assign <span class="text-sky-500">Mission</span></h2>
-            
-            <div class="space-y-6">
-                <div>
-                    <label id="modal-lbl-1" class="text-[10px] font-black text-slate-500 uppercase ml-2 block mb-2">Başlık</label>
-                    <input type="text" id="m-title" placeholder="Başlık girin..." class="w-full bg-slate-900 border border-white/10 text-white rounded-2xl p-4 outline-none focus:border-sky-500 transition-all">
-                </div>
-                <div>
-                    <label class="text-[10px] font-black text-slate-500 uppercase ml-2 block mb-2">Detay / Konu</label>
-                    <textarea id="m-desc" rows="3" placeholder="Açıklama girin..." class="w-full bg-slate-900 border border-white/10 text-white rounded-2xl p-4 outline-none focus:border-sky-500 transition-all"></textarea>
-                </div>
-                
-                <div id="task-fields" class="grid grid-cols-2 gap-4">
-                    <div>
-                        <label class="text-[10px] font-black text-slate-500 uppercase ml-2 block mb-2">Aşama</label>
-                        <select id="m-col" class="w-full bg-slate-900 border border-white/10 text-white rounded-2xl p-4 outline-none focus:border-sky-500 transition-all">
-                            <option value="todo">Backlog (Todo)</option><option value="this_week">Sprint</option><option value="in_progress">İşlemde</option><option value="done">Bitti</option>
-                        </select>
-                    </div>
-                    <div>
-                        <label class="text-[10px] font-black text-slate-500 uppercase ml-2 block mb-2">Renk Etiketi</label>
-                        <select id="m-color" class="w-full bg-slate-900 border border-white/10 text-white rounded-2xl p-4 outline-none focus:border-sky-500 transition-all">
-                            <option value="c-blue">Mavi</option><option value="c-purple">Mor</option><option value="c-yellow">Sarı</option><option value="c-green">Yeşil</option>
-                        </select>
-                    </div>
-                </div>
-
-                <div id="meeting-fields" class="hidden">
-                    <label class="text-[10px] font-black text-slate-500 uppercase ml-2 block mb-2 text-purple-500">Toplantı Linki (Zoom, Meet vb.)</label>
-                    <input type="text" id="m-link" placeholder="https://meet.google.com/..." class="w-full bg-slate-900 border border-white/10 text-white rounded-2xl p-4 outline-none focus:border-purple-500 transition-all">
-                </div>
-
-                <div class="flex gap-4 pt-6">
-                    <button onclick="closeModal()" class="flex-1 py-5 rounded-2xl bg-slate-800 text-white font-black uppercase hover:bg-slate-700 transition-all">İptal</button>
-                    <button id="modal-submit-btn" class="flex-1 py-5 rounded-2xl bg-sky-500 text-black font-black uppercase hover:bg-sky-400 transition-all shadow-[0_0_20px_rgba(14,165,233,0.3)]">Oluştur</button>
-                </div>
-            </div>
-        </div>
+<div class="auth-card">
+    <div class="flex items-center gap-3 mb-10 justify-center">
+        <div class="w-10 h-10 bg-sky-500 rounded-xl flex items-center justify-center font-black text-black">P&P</div>
+        <span class="text-2xl font-black italic tracking-tighter uppercase">Core<span class="text-sky-500">.os</span></span>
     </div>
 
-    <div id="userProfileModal" class="fixed inset-0 bg-black/80 backdrop-blur-md z-[110] hidden items-center justify-center p-4">
-        <div class="bg-[#0b0f1a] border border-white/10 rounded-[40px] p-8 w-full max-w-sm shadow-[0_0_100px_rgba(0,0,0,0.9)] relative text-center">
-            <button onclick="closeUserProfileModal()" class="absolute top-6 right-6 text-slate-500 hover:text-white transition">
-                <i class="fas fa-times text-2xl"></i>
-            </button>
-            <div class="flex flex-col items-center mt-6">
-                <img id="modal-u-avatar" src="" class="w-36 h-36 rounded-[35px] object-cover ring-4 ring-sky-500/30 shadow-[0_0_40px_rgba(14,165,233,0.4)] mb-6">
-                <h3 id="modal-u-name" class="text-3xl font-black uppercase text-white tracking-tighter"></h3>
-                <p id="modal-u-role" class="text-sky-500 font-black tracking-[0.3em] text-[10px] mt-2 uppercase bg-sky-500/10 px-3 py-1.5 rounded-lg border border-sky-500/20"></p>
-                
-                <div class="w-full bg-slate-900/50 border border-white/5 rounded-2xl p-6 mt-8 text-left">
-                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-2 border-b border-white/5 pb-2"><i class="fas fa-quote-left mr-2"></i> Biyografi / İmza</p>
-                    <p id="modal-u-bio" class="text-sm text-slate-300 italic leading-relaxed"></p>
-                </div>
-            </div>
-        </div>
+    <div class="flex mb-8">
+        <div id="loginTab" class="tab-btn active" onclick="showForm('login')">Giriş</div>
+        <div id="signupTab" class="tab-btn" onclick="showForm('signup')">Kayıt</div>
     </div>
 
-    <script>
-        const SUPABASE_URL = "https://iztizoxviknwzranfdxh.supabase.co";
-        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dGl6b3h2aWtud3pyYW5mZHhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5Mzg3NzQsImV4cCI6MjA4NzUxNDc3NH0.d3tPBD92BJhm0gToU_uup7ONUoyJIZ2eP2qxHL18ozM";
-        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+    <div id="loginForm">
+        <input type="email" id="loginEmail" placeholder="Gmail Adresiniz">
+        <input type="password" id="loginPassword" placeholder="Şifreniz">
+        <button class="btn-primary" onclick="login()">Sisteme Eriş</button>
+    </div>
 
-        const uEmail = localStorage.getItem('userEmail');
-        let myData = {};
-        let currentView = 'dash';
-        let activeChatEmail = 'global';
-        let allUsersData = [];
-        let modalType = 'task'; 
-        let lastMessagesSnapshot = ""; // Ekran titremesini engellemek için yeni değişken
+    <div id="signupForm" class="hidden">
+        <div class="grid grid-cols-2 gap-3">
+            <input type="text" id="fname" placeholder="İsim">
+            <input type="text" id="lname" placeholder="Soyisim">
+        </div>
+        <input type="email" id="semail" placeholder="Gmail">
+        <input type="text" id="phone" placeholder="Telefon">
+        <textarea id="address" placeholder="Adres" rows="2"></textarea>
+        <input type="password" id="spassword" placeholder="Şifre">
+        <button class="btn-primary" onclick="signUp()">Kayıt Ol ve Katıl</button>
+    </div>
 
-        const ROLE_LIST = ["App Developer", "Web Developer", "Database Expert", "Data Scientist", "UI/UX Designer", "AI Specialist", "Cyber Security", "Senior Architect", "Lead Operative", "Researcher"];
+    <div id="msg"></div>
+</div>
 
-        // 1. SİSTEM BAŞLATMA
-        async function initApp() {
-            if(!uEmail) { window.location.href="login.html"; return; }
+<script>
+    const SUPABASE_URL = "https://iztizoxviknwzranfdxh.supabase.co";
+    const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Iml6dGl6b3h2aWtud3pyYW5mZHhoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE5Mzg3NzQsImV4cCI6MjA4NzUxNDc3NH0.d3tPBD92BJhm0gToU_uup7ONUoyJIZ2eP2qxHL18ozM";
+    const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    function displayMessage(text, isError) {
+        const msgDiv = document.getElementById('msg');
+        msgDiv.innerText = text;
+        msgDiv.style.display = "block";
+        msgDiv.style.background = isError ? "rgba(239, 68, 68, 0.1)" : "rgba(16, 185, 129, 0.1)";
+        msgDiv.style.color = isError ? "#ef4444" : "#10b981";
+        msgDiv.style.border = isError ? "1px solid rgba(239, 68, 68, 0.2)" : "1px solid rgba(16, 185, 129, 0.2)";
+    }
+
+    function showForm(type) {
+        document.getElementById('msg').style.display = "none";
+        document.getElementById('loginForm').classList.toggle('hidden', type !== 'login');
+        document.getElementById('signupForm').classList.toggle('hidden', type === 'login');
+        document.getElementById('loginTab').classList.toggle('active', type === 'login');
+        document.getElementById('signupTab').classList.toggle('active', type !== 'login');
+    }
+
+    async function signUp() {
+        const obj = {
+            first_name: document.getElementById('fname').value,
+            last_name: document.getElementById('lname').value,
+            email: document.getElementById('semail').value,
+            phone: document.getElementById('phone').value,
+            address: document.getElementById('address').value,
+            password: document.getElementById('spassword').value,
+            is_admin: false // Yeni üyeler her zaman standart üye başlar
+        };
+
+        if(!obj.email || !obj.password) return displayMessage("Gerekli alanları doldurun!", true);
+
+        const { error } = await _supabase.from('useruser').insert([obj]);
+        if (error) displayMessage("Hata: " + error.message, true);
+        else { 
+            displayMessage("Kayıt Başarılı! Giriş yapabilirsiniz.", false); 
+            setTimeout(() => showForm('login'), 1500); 
+        }
+    }
+
+    async function login() {
+        const email = document.getElementById('loginEmail').value;
+        const password = document.getElementById('loginPassword').value;
+
+        if(!email || !password) return displayMessage("Giriş bilgileri eksik!", true);
+
+        const { data, error } = await _supabase.from('useruser')
+            .select('*')
+            .eq('email', email)
+            .eq('password', password)
+            .maybeSingle();
+
+        if (error) return displayMessage("Sistem hatası: " + error.message, true);
+
+        if (data) {
+            // --- KRİTİK HİYERARŞİ KAYDI ---
+            localStorage.setItem('userEmail', data.email); 
+            localStorage.setItem('userName', data.first_name + " " + data.last_name);
+            // Yönetici olup olmadığını kaydediyoruz (Main sayfada sormaya gerek kalmayacak)
+            localStorage.setItem('isAdmin', data.is_admin === true ? "true" : "false"); 
             
-            const [myRes, allRes] = await Promise.all([
-                _supabase.from('useruser').select('*').eq('email', uEmail).maybeSingle(),
-                _supabase.from('useruser').select('*')
-            ]);
+            displayMessage("Kimlik Doğrulandı! Yönlendiriliyorsunuz...", false);
             
-            if(myRes.error || !myRes.data) return;
-            myData = myRes.data;
-            allUsersData = allRes.data || [];
-
-            const avatar = myData.avatar_url || `https://ui-avatars.com/api/?name=${myData.first_name}&background=0ea5e9&color=fff&bold=true`;
-            document.getElementById('side-avatar').src = avatar;
-            document.getElementById('prof-img').src = avatar;
-            if(document.getElementById('chat-my-avatar-mini')) document.getElementById('chat-my-avatar-mini').src = avatar;
-
-            document.getElementById('side-name').innerText = `${myData.first_name} ${myData.last_name}`;
-            document.getElementById('prof-name').innerText = `${myData.first_name} ${myData.last_name}`;
-            
-            const badgeHTML = myData.is_admin ? `<span class="bg-red-500/20 border border-red-500/50 text-red-500 text-[9px] font-black px-2 py-1 rounded">MANAGER</span>` : `<span class="bg-blue-500/20 border border-blue-500/50 text-sky-400 text-[9px] font-black px-2 py-1 rounded">${myData.assigned_role}</span>`;
-            document.getElementById('side-badge').innerHTML = badgeHTML;
-            document.getElementById('prof-role').innerText = myData.assigned_role;
-
-            document.getElementById('inp-fname').value = myData.first_name;
-            document.getElementById('inp-lname').value = myData.last_name;
-            document.getElementById('inp-bio').value = myData.bio || '';
-            document.getElementById('inp-rank').value = myData.assigned_role; 
-            
-            document.getElementById('stat-mail').innerText = myData.email;
-            document.getElementById('stat-sec').innerText = myData.is_admin ? "LEVEL 0 (ADMIN)" : "LEVEL 1 (USER)";
-
-            if(myData.is_admin) {
-                document.getElementById('admin-section').classList.remove('hidden');
-                loadAdminList();
-            } else {
-                document.getElementById('admin-section').classList.add('hidden');
-            }
-
-            if (currentView === 'dash' || currentView === 'me') {
-                loadKanbanCards();
-                document.getElementById('view-dash').classList.remove('hidden');
-                document.getElementById('view-dash').classList.add('flex');
-            }
+            setTimeout(() => { 
+                window.location.href = "ana.html"; 
+            }, 1000);
+        } else {
+            displayMessage("Geçersiz e-posta veya şifre!", true);
         }
-
-        // 2. SAYFA GEÇİŞİ
-        function switchView(viewName) {
-            currentView = viewName;
-            ['dash', 'profile', 'chat', 'meetings'].forEach(v => {
-                const el = document.getElementById('view-' + v);
-                if(el) {
-                    el.classList.add('hidden'); el.classList.remove('flex');
-                    document.getElementById('nav-' + v).classList.remove('bg-sky-500/10', 'border-sky-500/20', 'text-sky-500');
-                    document.getElementById('nav-' + v).classList.add('text-slate-400');
-                }
-            });
-            document.getElementById('nav-me').classList.remove('bg-sky-500/10', 'border-sky-500/20', 'text-sky-500');
-            document.getElementById('nav-me').classList.add('text-slate-400');
-
-            let targetDOM = viewName;
-            if(viewName === 'me') targetDOM = 'dash';
-            
-            const targetEl = document.getElementById('view-' + targetDOM);
-            targetEl.classList.remove('hidden'); targetEl.classList.add('flex');
-
-            const activeBtn = document.getElementById('nav-' + viewName);
-            activeBtn.classList.remove('text-slate-400');
-            activeBtn.classList.add('bg-sky-500/10', 'border-sky-500/20', 'text-sky-500');
-
-            if(viewName === 'me') { document.getElementById('page-title').innerHTML = 'MY <span class="text-sky-500 italic">MISSIONS</span>'; loadKanbanCards(); }
-            else if(viewName === 'dash') { document.getElementById('page-title').innerHTML = 'PROJECT <span class="text-sky-500 italic">CORE</span>'; loadKanbanCards(); }
-            else if (viewName === 'chat') { loadChatContacts(); }
-            else if (viewName === 'meetings') { loadMeetings(); }
-        }
-
-        // --- ORTAK MODAL KONTROLÜ (TASK / MEETING) ---
-        function openModal(type) {
-            modalType = type;
-            document.getElementById('actionModal').classList.remove('hidden');
-            document.getElementById('actionModal').classList.add('flex');
-            document.getElementById('m-title').value = '';
-            document.getElementById('m-desc').value = '';
-            document.getElementById('m-link').value = '';
-
-            if(type === 'task') {
-                document.getElementById('modal-title').innerHTML = 'Assign <span class="text-sky-500">Mission</span>';
-                document.getElementById('modal-lbl-1').innerText = "Görev Başlığı";
-                document.getElementById('task-fields').classList.remove('hidden');
-                document.getElementById('task-fields').classList.add('grid');
-                document.getElementById('meeting-fields').classList.add('hidden');
-                document.getElementById('modal-submit-btn').className = "flex-1 py-5 rounded-2xl bg-sky-500 text-black font-black uppercase hover:bg-sky-400 transition-all shadow-[0_0_20px_rgba(14,165,233,0.3)]";
-                document.getElementById('modal-submit-btn').onclick = createMission;
-            } else if(type === 'meeting') {
-                document.getElementById('modal-title').innerHTML = 'Schedule <span class="text-purple-500">Meeting</span>';
-                document.getElementById('modal-lbl-1').innerText = "Toplantı Konusu";
-                document.getElementById('task-fields').classList.remove('grid');
-                document.getElementById('task-fields').classList.add('hidden');
-                document.getElementById('meeting-fields').classList.remove('hidden');
-                document.getElementById('modal-submit-btn').className = "flex-1 py-5 rounded-2xl bg-purple-600 text-white font-black uppercase hover:bg-purple-500 transition-all shadow-[0_0_20px_rgba(139,92,246,0.3)]";
-                document.getElementById('modal-submit-btn').onclick = createMeeting;
-            }
-        }
-
-        function closeModal() {
-            document.getElementById('actionModal').classList.remove('flex');
-            document.getElementById('actionModal').classList.add('hidden');
-        }
-
-        // 3. KANBAN SİSTEMİ
-        async function loadKanbanCards() {
-            let query = _supabase.from('tasks').select('*').order('created_at', {ascending: false});
-            if(currentView === 'me') query = query.eq('assigned_to', `${myData.first_name} ${myData.last_name}`);
-            
-            const { data } = await query;
-            ['todo', 'this_week', 'in_progress', 'done'].forEach(c => document.getElementById('col-' + c).innerHTML = '');
-            
-            data?.forEach(t => {
-                const canManage = (t.assigned_to === `${myData.first_name} ${myData.last_name}` || myData.is_admin === true);
-                const lockClass = canManage ? 'draggable' : 'locked';
-                
-                let taskOwnerAvatar = `https://ui-avatars.com/api/?name=${t.assigned_to}`;
-                const nameParts = t.assigned_to.split(' ');
-                if(nameParts.length >= 2) {
-                    const foundUser = allUsersData.find(u => u.first_name === nameParts[0] && u.last_name === nameParts[1]);
-                    if(foundUser && foundUser.avatar_url) taskOwnerAvatar = foundUser.avatar_url;
-                }
-                
-                const cardHTML = `
-                    <div class="bg-slate-800/80 backdrop-blur-md rounded-2xl p-5 mb-4 border-r border-white/5 card ${lockClass}" 
-                         draggable="${canManage}" ondragstart="drag(event)" id="${t.id}" data-manage="${canManage}">
-                        <div class="flex justify-between items-start mb-3">
-                            <h4 class="font-bold text-[13px] text-white uppercase tracking-tight">${t.title}</h4>
-                            ${canManage ? `<button onclick="deleteMission('${t.id}')" class="text-slate-500 hover:text-red-500 transition"><i class="fas fa-trash-alt text-[11px]"></i></button>` : ''}
-                        </div>
-                        <p class="text-[11px] text-slate-400 mb-5 line-clamp-2">${t.description || ''}</p>
-                        
-                        <div class="flex justify-between items-center pt-3 border-t border-white/5">
-                            <div class="flex items-center gap-2 bg-slate-950 px-2 py-1.5 rounded-lg border border-white/5">
-                                <img src="${taskOwnerAvatar}" class="w-5 h-5 rounded-md object-cover">
-                                <span class="text-[9px] font-black text-slate-300 uppercase">${t.assigned_to}</span>
-                            </div>
-                            <i class="fas fa-${canManage ? 'grip-lines text-sky-500' : 'lock text-red-500'} text-xs"></i>
-                        </div>
-                    </div>`;
-                document.getElementById('col-' + t.column_name).innerHTML += cardHTML;
-            });
-        }
-
-        async function createMission() {
-            const title = document.getElementById('m-title').value; const desc = document.getElementById('m-desc').value; const col = document.getElementById('m-col').value; const color = document.getElementById('m-color').value;
-            if(!title) { alert("Başlık zorunludur!"); return; }
-            await _supabase.from('tasks').insert([{ title: title, description: desc, assigned_to: `${myData.first_name} ${myData.last_name}`, column_name: col, color_class: color }]);
-            closeModal(); loadKanbanCards();
-        }
-
-        function allowDrop(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
-        function drag(e) { e.dataTransfer.setData("card_id", e.currentTarget.id); e.dataTransfer.setData("can_manage", e.currentTarget.getAttribute('data-manage')); }
-        async function dropCard(e, colName) {
-            e.preventDefault(); e.currentTarget.classList.remove('drag-over');
-            const isAuthorized = e.dataTransfer.getData("can_manage");
-            if(isAuthorized === "false") { alert("Bu görevi taşımak için yetkiniz (Root Access) bulunmamaktadır!"); return; }
-            const id = e.dataTransfer.getData("card_id"); if(!id) return;
-            await _supabase.from('tasks').update({ column_name: colName }).eq('id', id); loadKanbanCards();
-        }
-        async function deleteMission(id) { if(confirm("Görevi tamamen silmek istediğinize emin misiniz?")) { await _supabase.from('tasks').delete().eq('id', id); loadKanbanCards(); } }
-
-        // 3.5 MEETINGS SİSTEMİ
-        async function loadMeetings() {
-            const { data } = await _supabase.from('meetings').select('*').order('created_at', {ascending: false});
-            const cont = document.getElementById('meetings-container');
-            cont.innerHTML = '';
-
-            data?.forEach(m => {
-                const date = new Date(m.created_at).toLocaleDateString('tr-TR');
-                cont.innerHTML += `
-                    <div class="meeting-card">
-                        <div class="flex justify-between items-start mb-4">
-                            <h3 class="font-black text-lg text-white uppercase">${m.title}</h3>
-                            <button onclick="deleteMeeting('${m.id}')" class="text-slate-500 hover:text-red-500"><i class="fas fa-trash"></i></button>
-                        </div>
-                        <p class="text-sm text-slate-400 mb-6 line-clamp-3">${m.description}</p>
-                        
-                        <a href="${m.meeting_link}" target="_blank" class="w-full block text-center bg-purple-600/20 hover:bg-purple-600/40 text-purple-400 font-black py-3 rounded-xl border border-purple-500/30 transition-all mb-6">
-                            <i class="fas fa-video mr-2"></i> TOPLANTIYA KATIL
-                        </a>
-                        
-                        <div class="flex items-center justify-between border-t border-white/5 pt-4">
-                            <div class="flex items-center gap-3">
-                                <img src="${m.creator_avatar}" class="w-8 h-8 rounded-full object-cover">
-                                <span class="text-[10px] font-black text-slate-300 uppercase">ORG: ${m.creator_name}</span>
-                            </div>
-                            <span class="text-[10px] font-bold text-slate-500">${date}</span>
-                        </div>
-                    </div>
-                `;
-            });
-        }
-
-        async function createMeeting() {
-            const title = document.getElementById('m-title').value; 
-            const desc = document.getElementById('m-desc').value; 
-            const link = document.getElementById('m-link').value;
-            
-            if(!title || !link) { alert("Başlık ve Link zorunludur!"); return; }
-            
-            const ava = myData.avatar_url || `https://ui-avatars.com/api/?name=${myData.first_name}`;
-            await _supabase.from('meetings').insert([{ 
-                title: title, description: desc, meeting_link: link, 
-                creator_name: `${myData.first_name} ${myData.last_name}`, creator_avatar: ava 
-            }]);
-            closeModal(); loadMeetings();
-        }
-        async function deleteMeeting(id) { if(confirm("Toplantıyı silmek istediğine emin misin?")) { await _supabase.from('meetings').delete().eq('id', id); loadMeetings(); } }
-
-        // 4. MESSENGER
-        async function loadChatContacts() {
-            const cont = document.getElementById('dynamic-user-list'); cont.innerHTML = '';
-            allUsersData.forEach(u => {
-                if(u.email !== uEmail) {
-                    const ava = u.avatar_url || `https://ui-avatars.com/api/?name=${u.first_name}`;
-                    cont.innerHTML += `
-                        <div onclick="initChat('${u.email}', '${u.first_name} ${u.last_name}', '${ava}')" class="flex items-center gap-4 p-4 hover:bg-white/5 cursor-pointer transition-colors border-b border-white/5 contact-item" data-name="${u.first_name} ${u.last_name}">
-                            <img src="${ava}" class="w-12 h-12 rounded-full object-cover border border-white/10">
-                            <div class="flex-1 overflow-hidden">
-                                <div class="flex justify-between items-center"><h4 class="font-bold text-white text-[14px] uppercase truncate">${u.first_name} ${u.last_name}</h4></div>
-                                <p class="text-[11px] font-bold text-slate-500 truncate uppercase">${u.assigned_role}</p>
-                            </div>
-                        </div>`;
-                }
-            });
-            syncMessages();
-        }
-
-        function filterChat() {
-            const val = document.getElementById('chatSearch').value.toLocaleLowerCase('tr-TR');
-            document.querySelectorAll('.contact-item').forEach(el => {
-                const name = el.getAttribute('data-name');
-                if(name) { el.style.display = name.toLocaleLowerCase('tr-TR').includes(val) ? 'flex' : 'none'; }
-            });
-        }
-
-        function initChat(email, name, avatar) {
-            activeChatEmail = email;
-            lastMessagesSnapshot = ""; // Yeni sohbete geçince ekranı tazelemek için sıfırla
-            document.getElementById('active-chat-name').innerText = name;
-            const imgEl = document.getElementById('active-chat-img');
-            
-            if(email === 'global') {
-                document.getElementById('active-chat-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Genel Ağ Aktif';
-                imgEl.classList.add('hidden');
-            } else {
-                document.getElementById('active-chat-status').innerHTML = '<span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span> Çevrimiçi';
-                if(avatar) { imgEl.src = avatar; imgEl.classList.remove('hidden'); }
-            }
-            syncMessages();
-        }
-
-        function showChatUserProfile() {
-            if(activeChatEmail === 'global') return;
-            const targetUser = allUsersData.find(u => u.email === activeChatEmail);
-            if(!targetUser) return;
-            document.getElementById('modal-u-avatar').src = targetUser.avatar_url || `https://ui-avatars.com/api/?name=${targetUser.first_name}`;
-            document.getElementById('modal-u-name').innerText = `${targetUser.first_name} ${targetUser.last_name}`;
-            document.getElementById('modal-u-role').innerText = targetUser.assigned_role || 'Operative';
-            document.getElementById('modal-u-bio').innerText = targetUser.bio || 'Biyografi bilgisi girilmemiş...';
-            document.getElementById('userProfileModal').classList.remove('hidden');
-            document.getElementById('userProfileModal').classList.add('flex');
-        }
-        function closeUserProfileModal() {
-            document.getElementById('userProfileModal').classList.remove('flex');
-            document.getElementById('userProfileModal').classList.add('hidden');
-        }
-
-        async function syncMessages() {
-            let q = _supabase.from('messages').select('*');
-            if(activeChatEmail === 'global') q = q.eq('receiver_email', 'global');
-            else q = q.or(`and(sender_email.eq.${uEmail},receiver_email.eq.${activeChatEmail}),and(sender_email.eq.${activeChatEmail},receiver_email.eq.${uEmail})`);
-            
-            const { data } = await q.order('created_at', {ascending: true});
-            
-            // GELİŞTİRME: Sadece veritabanında yeni bir şey varsa HTML'i değiştir
-            const currentSnapshot = JSON.stringify(data);
-            if(lastMessagesSnapshot === currentSnapshot) return; // Hiçbir değişiklik yoksa fonksiyonu durdur, böylece ekran kaydırması bozulmaz
-            lastMessagesSnapshot = currentSnapshot; 
-
-            const area = document.getElementById('msg-container');
-            let htmlStr = '';
-            
-            data?.forEach(m => {
-                const isMe = (m.sender_email === uEmail);
-                let timeStr = "";
-                if(m.created_at) {
-                    const date = new Date(m.created_at);
-                    timeStr = date.getHours().toString().padStart(2, '0') + ":" + date.getMinutes().toString().padStart(2, '0');
-                }
-                htmlStr += `
-                    <div class="w-full flex ${isMe ? 'justify-end' : 'justify-start'} mb-1">
-                        <div class="msg-bubble ${isMe ? 'sent' : 'received'}">
-                            ${!isMe && activeChatEmail === 'global' ? `<div class="msg-name">${m.sender_name}</div>` : ''}
-                            <div class="msg-text">${m.content}</div>
-                            <div class="msg-info">
-                                <span>${timeStr}</span>
-                                ${isMe ? '<i class="fas fa-check-double text-sky-300 ml-0.5"></i>' : ''}
-                            </div>
-                        </div>
-                    </div>`;
-            });
-            area.innerHTML = htmlStr;
-            area.scrollTop = area.scrollHeight;
-        }
-
-        async function sendMsg() {
-            const inp = document.getElementById('msg-input'); const val = inp.value.trim();
-            if(!val) return;
-            inp.value = ''; 
-            await _supabase.from('messages').insert([{ sender_email: uEmail, receiver_email: activeChatEmail, content: val, sender_name: `${myData.first_name} ${myData.last_name}` }]);
-            syncMessages(); 
-        }
-
-        // 5. PROFİL & YÖNETİCİ
-        async function uploadImage(inp) {
-            const f = inp.files[0]; if(!f) return;
-            const r = new FileReader(); r.onload = async (e) => { 
-                await _supabase.from('useruser').update({ avatar_url: e.target.result }).eq('email', uEmail); initApp(); 
-            }; r.readAsDataURL(f);
-        }
-
-        async function saveProfile() {
-            const up = { first_name: document.getElementById('inp-fname').value, last_name: document.getElementById('inp-lname').value, bio: document.getElementById('inp-bio').value };
-            await _supabase.from('useruser').update(up).eq('email', uEmail); alert("Kimlik başarıyla güncellendi."); initApp();
-        }
-
-        async function loadAdminList() {
-            const box = document.getElementById('admin-user-container'); box.innerHTML = '';
-            allUsersData.forEach(u => {
-                const opt = ROLE_LIST.map(r => `<option value="${r}" ${u.assigned_role === r ? 'selected' : ''}>${r}</option>`).join('');
-                box.innerHTML += `
-                    <div class="flex items-center justify-between p-5 bg-slate-950/50 rounded-2xl border border-white/5">
-                        <div class="flex items-center gap-3">
-                            <img src="${u.avatar_url || 'https://ui-avatars.com/api/?name='+u.first_name}" class="w-10 h-10 rounded-xl object-cover">
-                            <span class="text-xs font-black text-white uppercase">${u.first_name} ${u.last_name}</span>
-                        </div>
-                        <div class="flex gap-3 items-center">
-                            <select onchange="updateUserRole('${u.email}', this.value)" class="!p-3 !py-2 text-[10px] bg-slate-900 font-bold uppercase border-white/10 rounded-xl text-sky-400 outline-none">${opt}</select>
-                            <button onclick="toggleAdmin('${u.email}', ${!u.is_admin})" class="text-[10px] font-black uppercase px-4 py-2 rounded-xl transition ${u.is_admin ? 'bg-red-500/20 border border-red-500/50 text-red-500' : 'bg-slate-800 text-slate-400 border border-transparent hover:text-white'}">${u.is_admin ? 'ADMIN' : 'MAKE ADMIN'}</button>
-                        </div>
-                    </div>`;
-            });
-        }
-        async function updateUserRole(e, r) { await _supabase.from('useruser').update({ assigned_role: r }).eq('email', e); initApp(); }
-        async function toggleAdmin(e, s) { await _supabase.from('useruser').update({ is_admin: s }).eq('email', e); initApp(); }
-
-        // 6. GİZLİ SİLAH: MANUEL POLLING (Her 1 saniyede otomatik kontrol)
-        setInterval(() => {
-            // Sadece kullanıcı sohbet ekranındaysa arka planda kontrol yap
-            if (currentView === 'chat') {
-                syncMessages();
-            }
-        }, 1000); // 1000 milisaniye = 1 Saniye
-
-        initApp();
-    </script>
+    }
+</script>
 </body>
 </html>
